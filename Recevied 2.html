@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MM Roadways Received Vehicles</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .table-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        input:focus, select:focus { outline: none; border-color: #3b82f6; ring: 2px; ring-color: #3b82f6; }
+        .dropdown-menu { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e5e7eb; border-radius: 0.5rem; max-height: 200px; overflow-y: auto; z-index: 50; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .dropdown-item { padding: 0.5rem 1rem; cursor: pointer; }
+        .dropdown-item:hover { background-color: #f3f4f6; }
+        .dropdown-item.selected { background-color: #dbeafe; color: #1e40af; }
+        .dropdown-container { position: relative; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">MM Roadways Received Vehicles</h1>
+            <p class="text-gray-600">Received Manager Prabu</p>
+        </div>
+
+        <!-- Form Section -->
+        <div class="glass-card rounded-2xl shadow-xl p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4 flex items-center gap-2">
+                <i class="fas fa-plus-circle text-blue-600"></i> New Entry
+            </h2>
+            <form id="dataForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Today's Date</label>
+                    <input type="date" id="todayDate" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Received Date</label>
+                    <input type="date" id="receivedDate" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div class="dropdown-container">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Vehicle No</label>
+                    <input type="text" id="vehicleNoInput" placeholder="Search or select..." class="w-full p-2 border rounded-lg" autocomplete="off">
+                    <div id="vehicleDropdown" class="dropdown-menu hidden"></div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">From Location</label>
+                    <input type="text" id="fromLocation" placeholder="Origin" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">To Location</label>
+                    <input type="text" id="toLocation" placeholder="Destination" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">LR No / Invoice No</label>
+                    <input type="text" id="lrInvoiceNo" placeholder="LR12345" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Unloading Amount</label>
+                    <input type="number" id="unloadingAmount" placeholder="0.00" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Halt</label>
+                    <input type="text" id="halt" placeholder="Halt Details" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div class="md:col-span-2 lg:col-span-4 flex justify-end mt-2">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-all flex items-center gap-2">
+                        <i class="fas fa-save"></i> Add Entry
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+            <div class="relative w-full md:w-96">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="searchInput" placeholder="Search by Vehicle No, LR No..." class="w-full pl-10 pr-4 py-2 border rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="flex gap-2 w-full md:w-auto">
+                <label class="flex-1 md:flex-none bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium cursor-pointer transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-file-import"></i> Import Excel
+                    <input type="file" id="excelUpload" class="hidden" accept=".xlsx, .xls">
+                </label>
+                <button id="downloadBtn" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-medium transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-file-export"></i> Export Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Section -->
+        <div class="glass-card rounded-2xl shadow-xl overflow-hidden">
+            <div class="table-container">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">Today's Date</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">Received Date</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">Vehicle No</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">From</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">To</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">LR/Invoice No</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">Amount</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">Halt</th>
+                            <th class="px-6 py-4 text-sm font-semibold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-gray-100">
+                        <!-- Data rows will appear here -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="noData" class="p-8 text-center text-gray-500 hidden">
+                <i class="fas fa-folder-open text-4xl mb-2 block"></i>
+                No records found
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Vehicle list
+        const vehicleList = ["KA 01 AK 2266", "KA 01 AK 2288", "KA 01 AL 1266", "KA 01 AL 1288", "KA 51 B 8499", "KA 51 B 8677", "KA 51 B 8688", "TN 52 AA 0033", "TN 52 AA 0077", "TN 52 AA 0099", "TN 52 AA 0333", "TN 52 AA 0666", "TN 52 AA 2355", "TN 52 AA 2799", "TN 52 AA 3155", "TN 52 AA 3177", "TN 52 AA 3299", "TN 52 AA 3488", "TN 52 AA 4866", "TN 52 AA 5144", "TN 52 AA 6233", "TN 52 AA 6255", "TN 52 AA 6566", "TN 52 AA 6755", "TN 52 AA 7988", "TN 52 AA 8177", "TN 52 AA 8199", "TN 52 AA 8388", "TN 52 AA 9822", "TN 52 AB 0011", "TN 52 AB 0044", "TN 52 AB 3344", "TN 52 AB 3455", "TN 52 AB 3566", "TN 52 AB 3577", "TN 52 AB 3599", "TN 52 AB 3933", "TN 52 AB 4004", "TN 52 AB 5000", "TN 52 AB 6166", "TN 52 AB 6299", "TN 52 AB 6611", "TN 52 AB 7007", "TN 52 AB 7133", "TN 52 AB 7199", "TN 52 AB 7244", "TN 52 AB 8000", "TN 52 AC 4233", "TN 52 AC 4255", "TN 52 AC 4288", "TN 52 AC 4611", "TN 52 AC 4633", "TN 52 AC 7333", "TN 52 AC 7366", "TN 52 AC 7455", "TN 52 AC 7555", "TN 52 AC 7855", "TN 52 AC 8166", "TN 52 AD 3944", "TN 52 AD 4088", "TN 52 AD 4133", "TN 52 AD 4355", "TN 52 AD 4755", "TN 52 AD 4988", "TN 52 AD 9488", "TN 52 AD 9866", "TN 52 AE 1244", "TN 52 AE 1388", "TN 52 AE 1544", "TN 52 AE 3533", "TN 52 AE 3866", "TN 52 AE 4244", "TN 52 AE 8155", "TN 52 AE 8399", "TN 52 AE 8555", "TN 52 AE 8699", "TN 52 AE 8744", "TN 52 AE 9677", "TN 52 AF 1699", "TN 52 AF 1766", "TN 52 AF 3677", "TN 52 F 8781", "TN 52 F 8942", "TN 52 F 9127", "TN 52 H 7166", "TN 52 H 7355", "TN 52 J 1633", "TN 52 J 1848", "TN 52 J 2767", "TN 52 J 3210", "TN 52 J 3364", "TN 52 J 6890", "TN 52 J 7270", "TN 52 J 7870", "TN 52 J 7909", "TN 52 J 7911", "TN 52 J 9280", "TN 52 J 9281", "TN 52 J 9283", "TN 52 J 9788", "TN 52 J 9805", "TN 52 J 9844", "TN 52 L 5866", "TN 52 L 5941", "TN 52 L 6124", "TN 52 L 6140", "TN 52 L 6349", "TN 52 L 6925", "TN 52 L 6964", "TN 52 L 7004", "TN 52 L 7024", "TN 52 P 4630", "TN 52 P 4654", "TN 52 R 3255", "TN 52 R 5688", "TN 52 R 6288", "TN 52 R 6355", "TN 52 R 6377", "TN 52 R 6588", "TN 52 R 9266", "TN 52 R 9366", "TN 52 R 9766", "TN 52 R 9855", "TN 52 R 9959", "TN 91 Y 6345", "TN52AE4699", "TN52AE4955", "TN52AF2399"];
+
+        let entries = JSON.parse(localStorage.getItem('logisticsData')) || [];
+
+        // Set default today's date
+        document.getElementById('todayDate').valueAsDate = new Date();
+
+        const dataForm = document.getElementById('dataForm');
+        const tableBody = document.getElementById('tableBody');
+        const searchInput = document.getElementById('searchInput');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const excelUpload = document.getElementById('excelUpload');
+        const noData = document.getElementById('noData');
+        const vehicleNoInput = document.getElementById('vehicleNoInput');
+        const vehicleDropdown = document.getElementById('vehicleDropdown');
+
+        // Vehicle dropdown functionality
+        vehicleNoInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            vehicleDropdown.innerHTML = '';
+
+            if (searchTerm.length === 0) {
+                vehicleDropdown.classList.add('hidden');
+                return;
+            }
+
+            const filtered = vehicleList.filter(vehicle => 
+                vehicle.toLowerCase().includes(searchTerm) || 
+                vehicle.slice(-4).includes(searchTerm)
+            );
+
+            if (filtered.length === 0) {
+                vehicleDropdown.classList.add('hidden');
+                return;
+            }
+
+            filtered.forEach(vehicle => {
+                const item = document.createElement('div');
+                item.className = 'dropdown-item';
+                item.textContent = vehicle;
+                item.onclick = () => {
+                    vehicleNoInput.value = vehicle;
+                    vehicleDropdown.classList.add('hidden');
+                };
+                vehicleDropdown.appendChild(item);
+            });
+
+            vehicleDropdown.classList.remove('hidden');
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (e.target !== vehicleNoInput) {
+                vehicleDropdown.classList.add('hidden');
+            }
+        });
+
+        vehicleNoInput.addEventListener('focus', () => {
+            if (vehicleNoInput.value.length > 0) {
+                vehicleNoInput.dispatchEvent(new Event('input'));
+            }
+        });
+
+        function renderTable(data = entries) {
+            tableBody.innerHTML = '';
+            if (data.length === 0) {
+                noData.classList.remove('hidden');
+            } else {
+                noData.classList.add('hidden');
+                data.forEach((entry, index) => {
+                    const row = `
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 text-sm text-gray-600">${entry.todayDate}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">${entry.receivedDate}</td>
+                            <td class="px-6 py-4 text-sm font-medium text-gray-800">${entry.vehicleNo}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">${entry.fromLocation}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">${entry.toLocation}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">${entry.lrInvoiceNo}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">₹${entry.unloadingAmount}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">${entry.halt}</td>
+                            <td class="px-6 py-4 text-sm">
+                                <button onclick="deleteEntry(${index})" class="text-red-500 hover:text-red-700 p-2">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                });
+            }
+        }
+
+        dataForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newEntry = {
+                todayDate: document.getElementById('todayDate').value,
+                receivedDate: document.getElementById('receivedDate').value,
+                vehicleNo: vehicleNoInput.value,
+                fromLocation: document.getElementById('fromLocation').value,
+                toLocation: document.getElementById('toLocation').value,
+                lrInvoiceNo: document.getElementById('lrInvoiceNo').value,
+                unloadingAmount: document.getElementById('unloadingAmount').value,
+                halt: document.getElementById('halt').value
+            };
+            entries.unshift(newEntry);
+            saveAndRender();
+            dataForm.reset();
+            document.getElementById('todayDate').valueAsDate = new Date();
+        });
+
+        function deleteEntry(index) {
+            if (confirm('Are you sure you want to delete this entry?')) {
+                entries.splice(index, 1);
+                saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('logisticsData', JSON.stringify(entries));
+            renderTable();
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = entries.filter(entry => 
+                Object.values(entry).some(val => val.toString().toLowerCase().includes(term))
+            );
+            renderTable(filtered);
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (entries.length === 0) return alert('No data to export');
+            const worksheet = XLSX.utils.json_to_sheet(entries);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Logistics Data");
+            XLSX.writeFile(workbook, `Logistics_Data_${new Date().toISOString().split('T')[0]}.xlsx`);
+        });
+
+        excelUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const data = new Uint8Array(event.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                
+                // Basic validation of columns
+                if (jsonData.length > 0) {
+                    entries = [...jsonData, ...entries];
+                    saveAndRender();
+                    alert('Data imported successfully!');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>
